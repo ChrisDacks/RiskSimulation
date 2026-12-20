@@ -2,27 +2,33 @@
 
 import random
 
-# Single battle
+# Single roll
 
-def risk_battle(attackers: int, defenders: int) -> tuple[int, int]:
+def single_roll(attackers: int, defenders: int) -> tuple[int, int]:
+
+    # Validation
     if not (1 <= attackers <= 3):
         raise ValueError("attackers must be between 1 and 3")
     if not (1 <= defenders <= 2):
         raise ValueError("defenders must be between 1 and 2")
 
-    atk_rolls = sorted((random.randint(1, 6) for _ in range(attackers)), reverse=True)
-    def_rolls = sorted((random.randint(1, 6) for _ in range(defenders)), reverse=True)
+    # Roll and sort attacker and defender dice
+    attacker_rolls = sorted((random.randint(1, 6) for _ in range(attackers)), reverse=True)
+    defender_rolls = sorted((random.randint(1, 6) for _ in range(defenders)), reverse=True)
 
-    atk_loss = 0
-    def_loss = 0
+    # Default
+    attacker_loss = 0
+    defender_loss = 0
 
-    for atk, dfn in zip(atk_rolls, def_rolls):
-        if atk <= dfn:
-            atk_loss -= 1
+    # Go through dice pairs 
+    # Determine how many troops are lost 
+    for attacker_die, defender_die in zip(attacker_rolls, defender_rolls):
+        if attacker_die <= defender_die:
+            attacker_loss -= 1
         else:
-            def_loss -= 1
+            defender_loss -= 1
 
-    return (atk_loss, def_loss)
+    return (attacker_loss, defender_loss)
 
 # Compound battle
 
