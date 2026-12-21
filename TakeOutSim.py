@@ -1,5 +1,5 @@
 import csv
-from BattleSim import monte_carlo_takeout
+from RiskSimulator import monte_carlo_takeout
 
 # Joe's chances
 
