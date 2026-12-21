@@ -1,3 +1,5 @@
+# A set of manual tests to inspect the logs and verify the behavior of the RiskSimulator functions.
+
 from RiskSimulator import single_roll, territory_attack, takeout_simulation
 
 # Set a seed
