@@ -1,29 +1,35 @@
-from RiskSimulator import single_roll, territory_attack
+from RiskSimulator import single_roll, territory_attack, takeout_simulation
 
 # Set a seed
 import random
 random.seed(60)
 
+# Test: takeout_simulation
+takeout_simulation(50,[10,1,1,1],print_log=True)
+takeout_simulation(10,[1]*10,print_log=True)
+takeout_simulation(50,[50],2,print_log=True)
+
+
 # Test: single_roll
 
-print("3v2")
-for _ in range(5): single_roll(3, 2, print_log=True)
-print("3v1")
-for _ in range(5): single_roll(3, 1, print_log=True)
-print("2v2")
-for _ in range(5): single_roll(2, 2, print_log=True)
-print("2v1")
-for _ in range(5): single_roll(2, 1, print_log=True)
-print("1v2")
-for _ in range(5): single_roll(1, 2, print_log=True)
-print("1v1")
-for _ in range(5): single_roll(1, 1, print_log=True)
+# print("3v2")
+# for _ in range(5): single_roll(3, 2, print_log=True)
+# print("3v1")
+# for _ in range(5): single_roll(3, 1, print_log=True)
+# print("2v2")
+# for _ in range(5): single_roll(2, 2, print_log=True)
+# print("2v1")
+# for _ in range(5): single_roll(2, 1, print_log=True)
+# print("1v2")
+# for _ in range(5): single_roll(1, 2, print_log=True)
+# print("1v1")
+# for _ in range(5): single_roll(1, 1, print_log=True)
 
 # Test: territory_attack
 
-territory_attack(20,10,print_log=True)
-territory_attack(20,20,print_log=True)
-territory_attack(10,10,print_log=True)
+# territory_attack(20,10,print_log=True)
+# territory_attack(20,20,print_log=True)
+# territory_attack(10,10,print_log=True)
 
 
 
