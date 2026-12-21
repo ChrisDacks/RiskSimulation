@@ -7,7 +7,10 @@ import random
 ##################################
 
 def single_roll(
-    attackers: int, defenders: int, print_log: bool = False
+    attackers: int,
+    defenders: int,
+    validate: bool = True,
+    print_log: bool = False
 ) -> tuple[list[int], list[int], int, int]:
     """Simulate one round of dice rolls in a Risk battle.
 
@@ -15,9 +18,10 @@ def single_roll(
     dice rolls and number of attackers and defenders lost.
 
     Args:
-        attackers: Number of attacking dice to roll, from 1 through 3.
-        defenders: Number of defending dice to roll, from 1 through 2.
-        print_log: If ``True``, print the rolls and losses.
+        attackers: Number of attacking dice to roll, from 1 through 3. Required.
+        defenders: Number of defending dice to roll, from 1 through 2. Required.
+        validate: If ``True``, validate the input values. Optional, defaults to ``True``.
+        print_log: If ``True``, print the rolls and losses. Optional, defaults to ``False``.
 
     Returns:
         A tuple of ``(attacker_roll, defender_roll, attacker_loss,
@@ -29,11 +33,11 @@ def single_roll(
         or is outside its valid range.
     """
 
-    # Validation
-    if type(attackers) is not int or not (1 <= attackers <= 3):
-        raise ValueError("attackers must be an integer between 1 and 3")
-    if type(defenders) is not int or not (1 <= defenders <= 2):
-        raise ValueError("defenders must be an integer between 1 and 2")
+    if validate:
+        if type(attackers) is not int or not (1 <= attackers <= 3):
+            raise ValueError("attackers must be an integer between 1 and 3")
+        if type(defenders) is not int or not (1 <= defenders <= 2):
+            raise ValueError("defenders must be an integer between 1 and 2")
 
     # Roll and sort attacker and defender dice
     attacker_roll = sorted((random.randint(1, 6) for _ in range(attackers)), reverse=True)
@@ -65,7 +69,10 @@ def single_roll(
 ##################################
 
 def territory_attack(
-    attackers: int, defenders: int, print_log: bool = False
+    attackers: int,
+    defenders: int,
+    validate: bool = True,
+    print_log: bool = False,
     ) -> tuple[int, int]:
     """Simulates one territory attacking another according to Risk rules.
 
@@ -77,9 +84,10 @@ def territory_attack(
     attackers and defenders roll the maximum dice avaiable to them.
  
     Args:
-        attackers: Attacking troops, at least 2.
-        defenders: Defending troops, at least 1.
-        print_log: If ``True``, print the initial troops and each roll.
+        attackers: Attacking troops, at least 2. Required.
+        defenders: Defending troops, at least 1. Required.
+        validate: If ``True``, validate the input values. Optional, defaults to ``True``.
+        print_log: If ``True``, print the initial troops and each roll. Optional, defaults to ``False``.
 
     Returns:
         A tuple of ``(attackers_remaining, defenders_remaining)``. If
@@ -90,11 +98,11 @@ def territory_attack(
         ValueError: If the troop counts are invalid.
     """
 
-    # Validation
-    if type(attackers) is not int or (attackers < 2):
-        raise ValueError("attackers must be an integer greater than or equal to 2")
-    if type(defenders) is not int or (defenders < 1):
-        raise ValueError("defenders must be an integer greater than or equal to 1")
+    if validate:
+        if type(attackers) is not int or (attackers < 2):
+            raise ValueError("attackers must be an integer greater than or equal to 2")
+        if type(defenders) is not int or (defenders < 1):
+            raise ValueError("defenders must be an integer greater than or equal to 1")
 
     if print_log:
         print(f"Start: ({attackers},{defenders})")
@@ -111,7 +119,9 @@ def territory_attack(
         
         # Run a single roll
         attacker_roll, defender_roll, attacker_loss, defender_loss = single_roll(
-            attacker_dice, defender_dice
+            attackers=attacker_dice,
+            defenders=defender_dice,
+            validate=False
         )
         attackers += attacker_loss
         defenders += defender_loss
@@ -126,27 +136,29 @@ def territory_attack(
     # or defender has zero.
     return (attackers, defenders)
 
+
+
 ##################################
 # Takeout simulator              #
 ##################################
-
-
 
 def takeout_simulation(
     attackers: int,
     defender_territories: list[int],
     simulations: int = 1,
-    seed: int | None = None,
+    validate: bool = True,
     print_log: bool = False,
+    seed: int | None = None,
 ) -> list[tuple[int, int, int, int, int, bool]]:
     """Simulate attackers taking territories in the given order.
 
     Args:
-        attackers: Starting number of troops in the attacking territory.
-        defender_territories: Number of defending troops in each territory, in attack order.
-        simulations: Number of simulations to run. Defaults to one.
-        seed: Optional random seed for repeatable results.
-        print_log: If ``True``, print each territory attack and its result.
+        attackers: Starting number of troops in the attacking territory. Required.
+        defender_territories: Number of defending troops in each territory, in attack order. Required.
+        simulations: Number of simulations to run. Optional, defaults to one.
+        validate: If ``True``, validate the input values. Optional, defaults to ``True``.
+        print_log: If ``True``, print each territory attack and its result. Optional, defaults to ``False``.
+        seed: Random seed for repeatable results. Optional.
 
     Returns:
         One tuple per simulation, containing
@@ -161,15 +173,15 @@ def takeout_simulation(
             below one, or simulations is not a positive integer.
     """
 
-    # Validate the inputs.
-    if not defender_territories or any(
-        defender_count < 1 for defender_count in defender_territories
-    ):
-        raise ValueError("defender_territories must be a non-empty list of integers >= 1")
-    if attackers < 1:
-        raise ValueError("attackers must be >= 1")
-    if type(simulations) is not int or simulations < 1:
-        raise ValueError("simulations must be an integer greater than or equal to 1")
+    if validate:
+        if not defender_territories or any(
+            defender_count < 1 for defender_count in defender_territories
+        ):
+            raise ValueError("defender_territories must be a non-empty list of integers >= 1")
+        if attackers < 1:
+            raise ValueError("attackers must be >= 1")
+        if type(simulations) is not int or simulations < 1:
+            raise ValueError("simulations must be an integer greater than or equal to 1")
 
     # Seed the random number generator when a seed is provided.
     if seed is not None:
@@ -195,7 +207,10 @@ def takeout_simulation(
             if print_log:
                 print(f"Territory {territory_number}/{len(defender_territories)}")
             attackers_remaining, defenders_after_attack = territory_attack(
-                attackers_remaining, territory_defenders, print_log
+                attackers=attackers_remaining,
+                defenders=territory_defenders,
+                print_log=print_log,
+                validate=False,
             )
             remaining_defenders[territory_index] = defenders_after_attack
 
