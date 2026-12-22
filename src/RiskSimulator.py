@@ -33,6 +33,7 @@ def single_roll(
         or is outside its valid range.
     """
 
+    # Validation
     if validate:
         if type(attackers) is not int or not (1 <= attackers <= 3):
             raise ValueError("attackers must be an integer between 1 and 3")
@@ -43,7 +44,7 @@ def single_roll(
     attacker_roll = sorted((random.randint(1, 6) for _ in range(attackers)), reverse=True)
     defender_roll = sorted((random.randint(1, 6) for _ in range(defenders)), reverse=True)
 
-    # Default
+    # Start with zeroes
     attacker_loss = 0
     defender_loss = 0
 
@@ -55,6 +56,7 @@ def single_roll(
         else:
             defender_loss -= 1
 
+    # Optionally print to terminal
     if print_log:
         print(
             f"({','.join(map(str, attacker_roll))}) "
@@ -62,6 +64,7 @@ def single_roll(
             f"({attacker_loss},{defender_loss})"
         )
 
+    # Return results
     return attacker_roll, defender_roll, attacker_loss, defender_loss
 
 ##################################
@@ -76,13 +79,11 @@ def territory_attack(
     ) -> tuple[int, int]:
     """Simulates one territory attacking another according to Risk rules.
 
-    ``attackers`` is the number of troops in the attacking territory, and
-    ``defenders`` the number of troops in the defending territory. The attacker
-    attacks until the defender is eliminated or the attacker can no longer attack.
-    (Note that in Risk rules, the attacker must always leave one troop behind,
-    and so the attack ends if they are reduced to fewer than 2 troops.) Both
-    attackers and defenders roll the maximum dice avaiable to them.
- 
+    Attacks continue until the defender is eliminated or the attacker can no longer
+    attack. Note that in Risk rules, the attacker must always leave one troop behind
+    when conquering a territory, so the attack ends if they are reduced to fewer than 
+    two troops. Both attackers and defenders roll the maximum dice available to them.
+    
     Args:
         attackers: Attacking troops, at least 2. Required.
         defenders: Defending troops, at least 1. Required.
@@ -98,12 +99,14 @@ def territory_attack(
         ValueError: If the troop counts are invalid.
     """
 
+    # Validate
     if validate:
         if type(attackers) is not int or (attackers < 2):
             raise ValueError("attackers must be an integer greater than or equal to 2")
         if type(defenders) is not int or (defenders < 1):
             raise ValueError("defenders must be an integer greater than or equal to 1")
 
+    # Optionally print to terminal
     if print_log:
         print(f"Start: ({attackers},{defenders})")
 
@@ -113,7 +116,7 @@ def territory_attack(
     while attackers > 1 and defenders > 0:
 
         # Attackers always attack with maximum available troops
-        # Defenders attack with specified value (default 2)
+        # Defenders defend with maximum available troops
         attacker_dice = min(attackers-1, 3)
         defender_dice = min(defenders, 2)
         
@@ -125,6 +128,8 @@ def territory_attack(
         )
         attackers += attacker_loss
         defenders += defender_loss
+
+        # Optionall print to terminal
         if print_log:
             print(
                 f"({','.join(map(str, attacker_roll))}) "
@@ -150,7 +155,11 @@ def takeout_simulation(
     print_log: bool = False,
     seed: int | None = None,
 ) -> list[tuple[int, int, int, int, int, bool]]:
-    """Simulate attackers taking territories in the given order.
+    """Simulate a takeout attempt over one or more territories
+
+    The attacks continue until all listed territories have been conquered (and defenders defeated)
+    or the attacker has only one troop remaining and can no longer attack. Users can specify a number of simulations
+    to produce a distrubtion of outcomes, and a seed to control reproducibility.
 
     Args:
         attackers: Starting number of troops in the attacking territory. Required.
@@ -161,18 +170,21 @@ def takeout_simulation(
         seed: Random seed for repeatable results. Optional.
 
     Returns:
-        One tuple per simulation, containing
-        ``(territories_conquered, territories_remaining, attackers_remaining,
-        defenders_remaining, plus_minus, victory)``. ``attackers_remaining``
-        excludes troops left behind, and ``defenders_remaining`` is the total
-        across all territories. ``victory`` is ``True`` if all territories
-        were conquered.
+        One tuple per simulation, containing:
+            simulation_number: Simulation index (1 to N)
+            territories_conquered: Total number of territories conquered by the attacker
+            territories_remaining: Total number of remaining unconquered territories
+            attackers_remaining: Total number of remaining available attackers (ignoring those left behind)
+            defenders_remaining: Total number of remaining defenders
+            plus_minus: Difference. Positive indicates a succesful takeout, negative a failure.
+            victory: True (takeout success) or False (takeout failure)
 
     Raises:
         ValueError: If defender_territories are empty or invalid, attackers are
             below one, or simulations is not a positive integer.
     """
 
+    # Validation
     if validate:
         if not defender_territories or any(
             defender_count < 1 for defender_count in defender_territories
@@ -187,35 +199,46 @@ def takeout_simulation(
     if seed is not None:
         random.seed(seed)
 
+    # Intitialize
     results = []
 
-    # Run each simulation independently.
+    # Run each simulation independently
     for simulation_number in range(1, simulations + 1):
         attackers_remaining = attackers
-        remaining_defenders = defender_territories.copy()
+        defenders_by_territory = defender_territories.copy()
         territories_conquered = 0
 
+        # Optionally print to terminal the simultation number
         if print_log:
             print(f"Simulation {simulation_number}/{simulations}")
 
-        # Attack territories in the supplied order.
+        # Attack territories in the specified order.
         for territory_index, territory_defenders in enumerate(defender_territories):
+
+            # Stop if there is only one attacker remaining
             if attackers_remaining < 2:
                 break
 
+            # Account for zero-indexing in python list
             territory_number = territory_index + 1
+
+            # Optionally print to terminal the territory being attacked
             if print_log:
                 print(f"Territory {territory_number}/{len(defender_territories)}")
-            attackers_remaining, defenders_after_attack = territory_attack(
+
+            # Run territory attack function
+            attackers_remaining, territory_defenders = territory_attack(
                 attackers=attackers_remaining,
                 defenders=territory_defenders,
                 print_log=print_log,
                 validate=False,
             )
-            remaining_defenders[territory_index] = defenders_after_attack
 
-            # Stop if the territory was not conquered.
-            if defenders_after_attack > 0:
+            # Update the list of territory defenders
+            defenders_by_territory[territory_index] = territory_defenders
+
+            # Stop if the territory was not conquered
+            if territory_defenders > 0:
                 if print_log:
                     print(
                         f"Territory {territory_number}/{len(defender_territories)}: "
@@ -223,23 +246,32 @@ def takeout_simulation(
                     )
                 break
 
-            # Leave one troop behind after conquering the territory.
+            # If next territory was succesfully conquered, update count
+            # Leave one attacker behind
             territories_conquered += 1
             attackers_remaining -= 1
+
+            # Optionally print to terminal
             if print_log:
                 print(
                     f"Territory {territory_number}/{len(defender_territories)}: CONQUERED; "
                     f"{attackers_remaining} attackers advance."
                 )
 
-        # Calculate the final totals and save this simulation's result.
+        # Once the attack is done (success or failure):
         territories_remaining = len(defender_territories) - territories_conquered
-        defenders_remaining = sum(remaining_defenders)
+        defenders_remaining = sum(defenders_by_territory)
         plus_minus = attackers_remaining - defenders_remaining
-        victory = territories_remaining == 0
+        victory = (territories_remaining == 0)
+
+        # Optionally print to terminal
         if print_log:
             print("Takeout attempt: SUCCESS!" if victory else "Takeout attempt: FAILURE!")
+
+        # Save results in a list
+        # Can be exported to excel for further analysis
         results.append((
+            simulation_number,
             territories_conquered,
             territories_remaining,
             attackers_remaining,
